@@ -1,68 +1,58 @@
-# Datos necesarios para la conexión real
+# Conexión con los datos reales
 
 Este repositorio es **público**. No subas aquí datos reales, claves ni archivos de cuenta de servicio.
 
-## Qué enviar
+## Dónde vive cada dato
 
-Por cada proyecto, **Revisiones Diarias** y **Dashboard Transap**:
+| Dato | Aplicación | Colección |
+|---|---|---|
+| Locomotoras | Revisión Diaria y Pauta MT | `equipos` (`tipo` = `Locomotora`) |
+| Revisiones diarias | Revisión Diaria y Pauta MT | `revisionDiaria` |
+| Fallas abiertas | App Mantenimiento ZCN | `comentariosCorrectivo` |
+| Procedimientos, componentes | Dashboard Transap | Archivos JSON, **no** están en Firestore |
 
-1. **Dónde vive:** repositorio o archivo principal, y la dirección si está publicado.
-2. **Tipo de base:** Firestore, Realtime Database o archivos JSON.
-3. **Configuración web de Firebase** (`firebaseConfig`). Es una sola: ambos comparten proyecto.
-4. **Nombres de colecciones**, con subcolecciones si hay.
-5. **Dos documentos de ejemplo por colección**, copiados tal cual (cambia nombres de personas).
-6. **Reglas de seguridad actuales** (`firestore.rules`).
-7. **Cómo inician sesión los usuarios**, si inician.
+Son **proyectos de Firebase distintos**. La versión anterior de este documento decía que compartían uno; al revisar el código se comprobó que no.
 
-**Confirmado: ambos usan el mismo proyecto de Firebase.** La tablet lee las dos bases directamente, con un solo inicio de sesión y reglas de solo lectura. No hace falta cuenta de servicio entre proyectos, y la Cloud Function queda únicamente para la IA.
+## Cómo se traducen los campos
 
-No hace falta cambiar tus colecciones: el adaptador traduce tus campos a los de abajo.
+Lo hace `src/datos/traducir.js`. Lo que no existe queda vacío; lo que no se reconoce se muestra como se escribió.
 
-## Qué campos usa A.R.T.H.A.S
+| A.R.T.H.A.S | Origen | Nota |
+|---|---|---|
+| `numero` | `equipos.codigo` | `LOC-D2304`, `D-2304` y `2304` son `2304`. Exacto o nada |
+| `estado` | `equipos.estado` | Se muestra «Sin clasificar» hasta decidir si es confiable (ver decisiones) |
+| `ubicacion` | `equipos.ubicacion` | Taller asignado, no posición actual |
+| `actualizado` | no existe | |
+| `fecha` | `cabecera.fecha` + `finRevision` o `inicioRevision` | Nunca posterior a `createdAt`: de noche el formulario propone el día siguiente. Sin hora escrita, se muestra solo el día |
+| `inspector` | `revisorNombre` | |
+| `turno` | no existe | |
+| `horometro`, `kilometraje` | `cabecera.*` | Texto a número; vacío no es cero |
+| `items` | `checklist`, `cabecera.nivelCombustible`, `revisionEstadoFechaHoraMMI` | «Ok» es conforme. «Full» o «66 V» se muestran tal cual, ni buenos ni malos. Vacío es «Sin dato» |
+| `observaciones` | `observaciones` | Aquí se anotan las fallas: se leen en voz alta |
+| `alarmas` | `alarmasQTron` | |
+| `fallasAbiertas` | `comentariosCorrectivo` con `estado` distinto de `finalizado` | Sin código, severidad ni procedimiento: esos campos no existen |
 
-Los marcados con * son imprescindibles. El resto se muestra si existe.
+No se copian firmas ni fotos.
 
-### Locomotora
+## Activar la conexión
 
-```json
-{
-  "numero": "2304",
-  "estado": "operativa_con_restriccion",
-  "ubicacion": "Taller, foso 1",
-  "actualizado": "2026-12-23T08:10:00-03:00",
-  "fallasAbiertas": [
-    {
-      "codigo": "GR-01",
-      "descripcion": "Actuación repetida de relé de tierra",
-      "severidad": "alta",
-      "reportada": "2026-12-23T02:00:00-03:00",
-      "procedimientoId": "PROC-014"
-    }
-  ]
-}
-```
+1. Crea `arthas/.env.local` a partir de `.env.example`. Git lo ignora.
+2. En el proyecto de Revisión Diaria crea este índice (Consola de Firebase > Firestore > Índices > Compuesto). No modifica datos ni la aplicación:
 
-`numero`*, `estado`*, `descripcion`* de cada falla. Estados reconocidos: `operativa`, `operativa_con_restriccion`, `detenida`. Envía **todos los valores** que usas hoy para mapearlos; uno desconocido se muestra como «Sin clasificar», nunca como operativa.
+   | Colección | Campo 1 | Campo 2 |
+   |---|---|---|
+   | `revisionDiaria` | `cabecera.locomotora` ascendente | `cabecera.fecha` descendente |
 
-### Revisión diaria
+3. Cambia la última línea de `src/datos/index.js` como indica su encabezado. El aviso «Datos simulados» desaparece solo.
+4. Compara en la tablet cada locomotora con su registro original antes de usarla en el taller.
 
-```json
-{
-  "id": "abc123",
-  "locomotora": "2304",
-  "fecha": "2026-12-23T08:10:00-03:00",
-  "inspector": "…",
-  "turno": "Día",
-  "horometro": 38712,
-  "kilometraje": 765180,
-  "items": [
-    { "sistema": "Sistema eléctrico", "resultado": "falla", "nota": "…" }
-  ],
-  "observaciones": "…"
-}
-```
+El emulador no exige índices, así que el paso 2 solo se comprueba con la base real.
 
-`locomotora`*, `fecha`*, `items`*. Resultados reconocidos: `ok`, `observado`, `falla`.
+**Solo lectura.** El adaptador no importa funciones de escritura y una prueba lo vigila. Para que además lo garantice el servidor, A.R.T.H.A.S debe entrar con una cuenta propia y las reglas de Firestore deben negarle escribir.
+
+## Contrato de procedimientos y componentes
+
+Los marcados con * son imprescindibles.
 
 ### Procedimiento
 
@@ -104,16 +94,9 @@ Los marcados con * son imprescindibles. El resto se muestra si existe.
 
 ## Decisiones del taller
 
-1. ¿Desde cuántas horas una revisión diaria está vencida? Hoy: 24.
-2. ¿Qué enlaza una falla con su procedimiento? ¿Un código, o solo el texto?
-3. ¿Quién puede consultar: cualquiera con la tablet, o cada técnico con su usuario?
-4. Diez preguntas reales, escritas como las dirían en el taller. Pasan a ser pruebas automáticas.
-
-## Pasos de la integración
-
-1. Escribir `src/datos/firebase.js` con las cinco funciones descritas en `src/datos/index.js`.
-2. Probar contra tus documentos de ejemplo, no contra producción.
-3. Ajustar reglas de Firestore a solo lectura con usuario.
-4. Cambiar la última línea de `src/datos/index.js`. El aviso «Datos simulados» desaparece solo.
-5. Validar en la tablet con las diez preguntas reales, comparando cada respuesta con el registro original.
-6. Agregar la Cloud Function con IA para lo que el motor local no resuelva.
+1. ¿Alguien actualiza el campo **Estado del equipo** en Maestros? Si no, A.R.T.H.A.S no debe decir que una locomotora está operativa.
+2. ¿Un correctivo pendiente o en curso equivale a una falla abierta?
+3. ¿Desde cuántas horas una revisión diaria está vencida? Hoy: 24.
+4. ¿Quién puede consultar: cualquiera con la tablet, o cada técnico con su usuario?
+5. ¿La D-2302 es QTRON o NFORCE? Sus procedimientos no se cargan hasta confirmarlo.
+6. Diez preguntas reales, escritas como las dirían en el taller. Pasan a ser pruebas automáticas.

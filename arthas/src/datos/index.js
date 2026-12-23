@@ -1,6 +1,8 @@
 // Contrato de datos. La interfaz y el motor solo conocen estas cinco funciones.
-// Para pasar a datos reales se escribe otro objeto con la misma forma (ver
-// docs/integracion.md) y se cambia la última línea. Nada más debería cambiar.
+// Datos reales: firebase.js ya cumple esta forma. Para activarlo (ver
+// docs/integracion.md) se cambia la última línea por estas dos:
+//   import { fuenteFirebase } from './firebase.js';
+//   export const fuente = fuenteFirebase();
 //
 //   locomotora(numero)      -> locomotora | null
 //   ultimaRevision(numero)  -> revisión más reciente | null

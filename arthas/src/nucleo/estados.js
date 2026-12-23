@@ -23,8 +23,8 @@ export function antiguedad(iso, ahora = new Date()) {
   return { texto, vencida: horas >= HORAS_VIGENCIA };
 }
 
-export const formatoFecha = (iso) => {
+export const formatoFecha = (iso, conHora = true) => {
   const fecha = new Date(iso);
   if (!iso || Number.isNaN(fecha.getTime())) return 'Sin fecha';
-  return new Intl.DateTimeFormat('es-CL', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(fecha);
+  return new Intl.DateTimeFormat('es-CL', { day: '2-digit', month: 'short', year: 'numeric', ...(conHora && { hour: '2-digit', minute: '2-digit', hour12: false }) }).format(fecha);
 };

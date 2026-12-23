@@ -21,7 +21,8 @@
       │  2. Claude elige una función y sus parámetros
       │  3. la función valida y lee Firestore, solo lectura
       │  4. responde con los registros tal como están guardados
-      ├──► Revisiones Diarias   locomotoras, revisiones, fallas
+      ├──► Revisión Diaria      locomotoras, revisiones
+      ├──► App Mantenimiento    correctivos
       └──► Dashboard Transap    procedimientos, componentes, planos
 ```
 
@@ -33,9 +34,9 @@
 | Resuelve | Las consultas habituales del taller | Frases libres, sinónimos, preguntas compuestas |
 | Demora | Inmediata | Segundos |
 | Costo por consulta | Cero | Ver «Costo» |
-| Sin internet | Sí. Con Firestore, según lo último guardado en la tablet y mostrando su antigüedad | No |
+| Sin internet | Con datos reales, no: lo dice en pantalla y no muestra datos viejos | No |
 
-Revisiones Diarias y Dashboard Transap comparten proyecto de Firebase: el nivel 1 lee ambas bases directo desde la tablet, sin servidor.
+Cada aplicación tiene su propio proyecto de Firebase. El nivel 1 abre una conexión por proyecto y lee directo desde la tablet, sin servidor.
 
 El motor local marca `sinResolver: true` cuando no entiende. Ese es el único punto donde se llama a la IA.
 

@@ -27,11 +27,16 @@ const PIDE = {
 const lista = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`);
 const plural = (n, uno, varios) => (n === 1 ? `una ${uno}` : `${n} ${varios}`);
 
+// Distinto de «no tiene fallas»: la fuente no pudo consultarlas porque no está conectada.
+const SIN_REGISTRO_FALLAS = 'El registro de fallas no está conectado.';
+
 function vozEstado(loco, revision, ahora) {
   const fallas = loco.fallasAbiertas ?? [];
   const partes = [`La ${loco.numero} está ${describirEstado(loco.estado).voz}.`];
   partes.push(
-    fallas.length
+    loco.fallasAbiertas === null
+      ? SIN_REGISTRO_FALLAS
+      : fallas.length
       ? `Tiene ${plural(fallas.length, 'falla abierta', 'fallas abiertas')}: ${lista(fallas.map((f) => f.descripcion.toLowerCase()))}.`
       : 'No tiene fallas abiertas registradas.',
   );
@@ -45,11 +50,22 @@ function vozEstado(loco, revision, ahora) {
 
 function vozRevision(revision, ahora) {
   const a = antiguedad(revision.fecha, ahora);
-  const malos = (revision.items ?? []).filter((x) => x.resultado !== 'ok');
+  const items = revision.items ?? [];
+  const malos = items.filter((x) => x.resultado === 'falla' || x.resultado === 'observado');
+  const conformes = items.filter((x) => x.resultado === 'ok').length;
+  const vacios = items.filter((x) => !x.resultado).length;
+  const anotados = items.length - conformes - vacios - malos.length;
   return [
     `Última revisión de la ${revision.locomotora}, ${a.texto}.`,
     a.vencida ? 'Atención, está vencida.' : '',
-    malos.length ? `Con observaciones en ${lista(malos.map((x) => x.sistema.toLowerCase()))}.` : 'Todos los puntos conformes.',
+    malos.length ? `Con observaciones en ${lista(malos.map((x) => x.sistema.toLowerCase()))}.` : '',
+    !items.length ? 'No tiene puntos de revisión registrados.' : '',
+    items.length && conformes === items.length ? 'Todos los puntos conformes.' : '',
+    anotados || vacios ? `${conformes} de ${items.length} puntos conformes.` : '',
+    anotados ? `${anotados} con medida o texto anotado.` : '',
+    vacios ? `${vacios} sin llenar.` : '',
+    revision.observaciones ? `Observaciones: ${revision.observaciones}` : '',
+    revision.alarmas ? `Alarmas: ${revision.alarmas}` : '',
   ].filter(Boolean).join(' ');
 }
 
@@ -107,8 +123,9 @@ export async function responder(consulta, { fuente, contexto = {}, ahora = new D
   if (!numeros.length && PIDE.flota.test(frase)) {
     const flota = await fuente.flota();
     const conFalla = flota.filter((l) => l.fallasAbiertas?.length);
+    const sinRegistro = flota.some((l) => l.fallasAbiertas === null);
     return {
-      voz: `${flota.length} locomotoras registradas. ${conFalla.length ? `Con fallas abiertas: ${lista(conFalla.map((l) => l.numero))}.` : 'Ninguna con fallas abiertas.'}`,
+      voz: `${flota.length} locomotoras registradas. ${conFalla.length ? `Con fallas abiertas: ${lista(conFalla.map((l) => l.numero))}.` : sinRegistro ? SIN_REGISTRO_FALLAS : 'Ninguna con fallas abiertas.'}`,
       tarjetas: [{ tipo: 'flota', datos: flota }],
       contexto,
     };
@@ -206,7 +223,7 @@ async function procedimientosDeLoco(fuente, loco, hallados) {
 
   if (!procs.length) {
     return {
-      voz: fallas.length ? `Las fallas de la ${loco.numero} no tienen un procedimiento asociado.` : `La ${loco.numero} no tiene fallas abiertas registradas.`,
+      voz: loco.fallasAbiertas === null ? SIN_REGISTRO_FALLAS : fallas.length ? `Las fallas de la ${loco.numero} no tienen un procedimiento asociado.` : `La ${loco.numero} no tiene fallas abiertas registradas.`,
       tarjetas: aviso,
     };
   }

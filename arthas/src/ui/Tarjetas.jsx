@@ -16,11 +16,11 @@ const numero = new Intl.NumberFormat('es-CL');
 
 const Fuente = ({ children }) => <p className="mt-5 border-t border-borde pt-3 text-base text-tenue">Fuente: {children}</p>;
 
-function Vigencia({ fecha }) {
+function Vigencia({ fecha, sinHora }) {
   const a = antiguedad(fecha);
   return (
     <p className="text-lg">
-      {formatoFecha(fecha)} <span className={a.vencida ? 'font-semibold text-ambar' : 'text-tenue'}>({a.texto}{a.vencida ? ', vencida' : ''})</span>
+      {formatoFecha(fecha, !sinHora)} <span className={a.vencida ? 'font-semibold text-ambar' : 'text-tenue'}>({a.texto}{a.vencida ? ', vencida' : ''})</span>
     </p>
   );
 }
@@ -63,16 +63,16 @@ function Estado({ datos: { loco, revision }, preguntar }) {
         </div>
       </div>
 
-      <h3 className="mt-6 font-rotulo text-2xl font-bold">{fallas.length ? `Fallas abiertas: ${fallas.length}` : 'Sin fallas abiertas registradas'}</h3>
+      <h3 className="mt-6 font-rotulo text-2xl font-bold">{loco.fallasAbiertas === null ? 'Registro de fallas no conectado' : fallas.length ? `Fallas abiertas: ${fallas.length}` : 'Sin fallas abiertas registradas'}</h3>
       <ul className="divide-y divide-borde">
         {fallas.map((f) => {
           const s = SEVERIDAD[f.severidad] ?? { texto: f.severidad ?? 'Sin clasificar', aspecto: 'gris' };
           return (
-            <li key={f.codigo} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+            <li key={f.id ?? f.codigo} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
               <Aspecto {...s} />
               <span className="min-w-0 flex-1 basis-60 text-xl font-semibold">
                 {f.descripcion}
-                <span className="block text-base font-normal text-tenue">{f.codigo}, reportada {antiguedad(f.reportada).texto}</span>
+                <span className="block text-base font-normal text-tenue">{[f.codigo, f.especialidad, `reportada ${antiguedad(f.reportada).texto}`].filter(Boolean).join(', ')}</span>
               </span>
             </li>
           );
@@ -80,7 +80,7 @@ function Estado({ datos: { loco, revision }, preguntar }) {
       </ul>
 
       <h3 className="mt-5 font-rotulo text-2xl font-bold">Última revisión diaria</h3>
-      {revision ? <Vigencia fecha={revision.fecha} /> : <p className="text-lg text-ambar">No hay revisiones registradas.</p>}
+      {revision ? <Vigencia fecha={revision.fecha} sinHora={revision.sinHora} /> : <p className="text-lg text-ambar">No hay revisiones registradas.</p>}
 
       <div className="mt-5 flex flex-wrap gap-3">
         <button className="boton" onClick={() => preguntar(`Última revisión de la ${loco.numero}`)}>Ver revisión</button>
@@ -98,9 +98,12 @@ function Revision({ datos: r, preguntar }) {
         <Placa numero={r.locomotora} grande />
         <div>
           <h2 className="titulo">Última revisión diaria</h2>
-          <Vigencia fecha={r.fecha} />
+          <Vigencia fecha={r.fecha} sinHora={r.sinHora} />
         </div>
       </div>
+      {/* Antes de la lista: aquí se anotan las fallas y la lista pasa de 60 puntos. */}
+      {r.observaciones && <p className="mt-5 whitespace-pre-line text-xl"><span className="text-tenue">Observaciones: </span>{r.observaciones}</p>}
+      {r.alarmas && <p className="mt-5 whitespace-pre-line text-xl"><span className="text-tenue">Alarmas: </span>{r.alarmas}</p>}
       <ul className="mt-5 divide-y divide-borde">
         {(r.items ?? []).map((x) => {
           const res = RESULTADO[x.resultado] ?? { texto: x.resultado ?? 'Sin dato', color: 'text-tenue' };
@@ -128,7 +131,6 @@ function Revision({ datos: r, preguntar }) {
           </div>
         ))}
       </dl>
-      {r.observaciones && <p className="mt-5 text-xl"><span className="text-tenue">Observaciones: </span>{r.observaciones}</p>}
       <div className="mt-5"><button className="boton" onClick={() => preguntar(`Estado de la ${r.locomotora}`)}>Ver estado</button></div>
       <Fuente>Revisiones Diarias, registro {r.id}</Fuente>
     </article>
@@ -215,7 +217,7 @@ export function Flota({ datos, preguntar }) {
             <Placa numero={l.numero} />
             <span>
               <Aspecto {...describirEstado(l.estado)} />
-              <span className="mt-1 block text-lg text-tenue">{l.fallasAbiertas?.length ? `Fallas abiertas: ${l.fallasAbiertas.length}` : 'Sin fallas abiertas'}</span>
+              <span className="mt-1 block text-lg text-tenue">{l.fallasAbiertas === null ? 'Fallas no conectadas' : l.fallasAbiertas?.length ? `Fallas abiertas: ${l.fallasAbiertas.length}` : 'Sin fallas abiertas'}</span>
             </span>
           </button>
         </li>

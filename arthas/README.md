@@ -12,7 +12,8 @@
 ```bash
 npm install
 npm run dev           # desarrollo
-npm test              # pruebas del intérprete de consultas
+npm test              # pruebas del intérprete y de la traducción de datos
+npm run probar:firebase   # adaptador contra el emulador (requiere Java y firebase-tools)
 npm run build         # PWA instalable en dist/
 npm run build:unico   # además, dist/arthas-unico.html (vista previa en un solo archivo)
 ```
@@ -26,7 +27,9 @@ src/
     estados.js     Estados, vigencia de la revisión, fechas
     responder.js   Interpreta la consulta y arma { voz, tarjetas, contexto }
   datos/
-    index.js       Contrato de datos (5 funciones). Aquí se conecta Firebase
+    index.js       Contrato de datos (5 funciones). Aquí se elige la fuente
+    firebase.js    Adaptador de solo lectura para los datos reales (aún no activado)
+    traducir.js    Campos de las aplicaciones del taller -> contrato
     simulados.js   Datos de ejemplo
   voz/
     useReconocimiento.js   Micrófono y manos libres
@@ -56,6 +59,6 @@ npx firebase-tools deploy --only hosting --project TU_PROYECTO
 
 ## Límites conocidos
 
-- El dictado de Chrome en Android usa los servidores de Google: **sin internet no hay dictado**. Escribir, tocar y leer siguen funcionando.
+- El dictado de Chrome en Android usa los servidores de Google: **sin internet no hay dictado**. Escribir y tocar siguen funcionando; con datos reales, consultar también exige conexión.
 - En manos libres, Android puede emitir un tono cada vez que el micrófono se reabre. Es del sistema y la web no puede quitarlo. Si molesta, usa el botón de micrófono.
 - En ambiente ruidoso, un micrófono Bluetooth de solapa o vincha mejora mucho el reconocimiento.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fuenteSimulada as fuente } from '../src/datos/index.js';
-import { antiguedad, describirEstado } from '../src/nucleo/estados.js';
+import { antiguedad, describirEstado, formatoFecha } from '../src/nucleo/estados.js';
 import { abrir, responder } from '../src/nucleo/responder.js';
 import { despuesDeActivacion, extraerNumeros } from '../src/nucleo/texto.js';
 
@@ -72,6 +72,11 @@ test('avisa revisión vencida y no da por operativo un estado desconocido', asyn
   assert.match((await pedir('estado de la 2302')).voz, /vencida/);
   assert.equal(antiguedad(undefined).vencida, true);
   assert.equal(describirEstado('en_prueba').aspecto, 'gris');
+});
+
+test('una fecha sin hora registrada no muestra una hora', () => {
+  assert.match(formatoFecha('2026-12-22T12:00:00'), /12:00/);
+  assert.doesNotMatch(formatoFecha('2026-12-22T12:00:00', false), /:/);
 });
 
 test('palabra de activación', () => {
