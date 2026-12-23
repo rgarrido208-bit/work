@@ -48,6 +48,10 @@ Cada simulador reporta un panel de **cumplimiento normativo (Pliegos RIC)**
 que evalúa en tiempo real las condiciones de la regla dura contra el estado
 simulado, usando `src/lib/ricCompliance.js`.
 
+## A.R.T.H.A.S
+
+El asistente de voz del taller es una aplicación aparte: ver [`arthas/`](arthas/README.md).
+
 ## Desarrollo
 
 ```bash

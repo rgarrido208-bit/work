@@ -1,0 +1,28 @@
+{
+  "name": "arthas",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A.R.T.H.A.S: asistente de voz y texto para el taller de mantenimiento ferroviario (PWA para tablet).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:unico": "vite build && node herramientas/un-archivo.mjs",
+    "preview": "vite preview",
+    "test": "node --test pruebas/*.test.js"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.13",
+    "vite": "^5.4.8",
+    "vite-plugin-pwa": "^0.20.5"
+  }
+}
