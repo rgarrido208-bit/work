@@ -8,13 +8,13 @@ Por cada proyecto, **Revisiones Diarias** y **Dashboard Transap**:
 
 1. **Dónde vive:** repositorio o archivo principal, y la dirección si está publicado.
 2. **Tipo de base:** Firestore, Realtime Database o archivos JSON.
-3. **`projectId` de Firebase.** Interesa saber si ambos usan **el mismo proyecto**.
+3. **Configuración web de Firebase** (`firebaseConfig`). Es una sola: ambos comparten proyecto.
 4. **Nombres de colecciones**, con subcolecciones si hay.
 5. **Dos documentos de ejemplo por colección**, copiados tal cual (cambia nombres de personas).
 6. **Reglas de seguridad actuales** (`firestore.rules`).
 7. **Cómo inician sesión los usuarios**, si inician.
 
-El `projectId` compartido cambia el diseño: una sesión de Firebase Auth vale para un solo proyecto. Si son dos, la tablet no puede leer ambos con un mismo usuario, y el segundo se lee desde la Cloud Function con una cuenta de servicio de solo lectura (rol `roles/datastore.viewer`).
+**Confirmado: ambos usan el mismo proyecto de Firebase.** La tablet lee las dos bases directamente, con un solo inicio de sesión y reglas de solo lectura. No hace falta cuenta de servicio entre proyectos, y la Cloud Function queda únicamente para la IA.
 
 No hace falta cambiar tus colecciones: el adaptador traduce tus campos a los de abajo.
 

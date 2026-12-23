@@ -35,6 +35,8 @@
 | Costo por consulta | Cero | Ver «Costo» |
 | Sin internet | Sí. Con Firestore, según lo último guardado en la tablet y mostrando su antigüedad | No |
 
+Revisiones Diarias y Dashboard Transap comparten proyecto de Firebase: el nivel 1 lee ambas bases directo desde la tablet, sin servidor.
+
 El motor local marca `sinResolver: true` cuando no entiende. Ese es el único punto donde se llama a la IA.
 
 ## Function calling, y RAG solo si hace falta
